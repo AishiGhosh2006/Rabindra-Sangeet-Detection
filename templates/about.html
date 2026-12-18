@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block title %}About{% endblock %}{% block body %}
+<div class="hero"><h1>About the four parjaay</h1><p>Rabindranath Tagore's songs are traditionally grouped into <i>parjaay</i> (sections). This model works with the four largest in the dataset.</p></div>
+<div class="card"><h3 class="bn">পূজা · Puja</h3><p>Devotional songs: prayer, surrender, and the search for the divine or the infinite. The largest group (242 songs) and the one the model recognises best.</p></div>
+<div class="card"><h3 class="bn">প্রকৃতি · Prakriti</h3><p>Songs of nature and the seasons: monsoon clouds, spring, autumn light, wind. Strong seasonal vocabulary makes this fairly easy for the model.</p></div>
+<div class="card"><h3 class="bn">প্রেম · Prem</h3><p>Songs of love, longing, separation and union. Hard for the model: many love songs borrow devotional or nature imagery, so they get mistaken for Puja or Prakriti.</p></div>
+<div class="card"><h3 class="bn">বিচিত্র · Bichitra</h3><p>"Miscellaneous": a catch-all section with no single theme (only 57 songs). The model rarely gets this right, which is expected for a category defined by what it is not.</p></div>
+<div class="card"><h3>How it works</h3><p>Lyrics are cleaned (Unicode normalised, danda and punctuation removed), turned into character n-gram TF-IDF features (2–5 characters), and scored by a linear SVM trained on 610 songs.</p>
+<p class="muted">The parjaay of a song is an editorial decision, and many songs fit several. A "wrong" prediction is sometimes a reasonable reading of the song.</p></div>
+{% endblock %}

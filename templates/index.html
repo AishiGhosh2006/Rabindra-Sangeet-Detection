@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% block body %}
+<div class="hero"><h1 class="bn">গানের পর্যায় চিনুন</h1>
+<p>Paste Bengali Rabindra Sangeet lyrics and the model guesses its <b>parjaay</b>: Puja, Prakriti, Prem or Bichitra.</p></div>
+<div class="grid">
+ <div class="card">
+  <textarea id="txt" class="bn" placeholder="এখানে গানের কথা লিখুন বা পেস্ট করুন…"></textarea>
+  <div class="row">
+   <button class="primary" id="go">Classify</button>
+   <button id="ex">Example</button>
+   {% if has_lib %}<button id="rnd">Random song from library</button>{% endif %}
+   <button id="clr">Clear</button><span class="muted" id="cnt"></span>
+  </div>
+ </div>
+ <div class="card" id="out"><p class="muted">Your result will appear here.</p></div>
+</div>
+{% if has_lib %}<div class="card"><h3 style="margin-top:0">Similar songs in the dataset</h3><div id="sim" class="list"><p class="muted">After you classify, the closest songs by shared phrases appear here.</p></div></div>{% endif %}
+<div class="card"><div class="row" style="margin:0;justify-content:space-between"><h3 style="margin:0">Recent checks (this browser only)</h3><button id="hclr">Clear history</button></div><div id="hist" class="list"></div></div>
+{% endblock %}{% block scripts %}
+<script src="{{ url_for('static', filename='result.js') }}"></script>
+<script>
+const $=id=>document.getElementById(id),txt=$('txt'),out=$('out');
+const EXAMPLE="আমার মাথা নত করে দাও হে তোমার চরণধুলার তলে";
+function hist(){try{return JSON.parse(localStorage.getItem('hist')||'[]')}catch(e){return[]}}
+function drawHist(){const h=hist();$('hist').innerHTML=h.length?h.map(x=>'<div class="item"><span class="tt bn">'+esc(x.t)+'…</span><span class="tag">'+esc(x.l)+'</span></div>').join(''):'<p class="muted">Nothing yet.</p>'}
+txt.oninput=()=>$('cnt').textContent=txt.value.length?txt.value.length+' characters':'';
+$('ex').onclick=()=>{txt.value=EXAMPLE;txt.oninput()};
+$('clr').onclick=()=>{txt.value='';txt.oninput();out.innerHTML='<p class="muted">Your result will appear here.</p>'};
+$('hclr').onclick=()=>{try{localStorage.removeItem('hist')}catch(e){}drawHist()};
+if($('rnd'))$('rnd').onclick=async()=>{const r=await (await fetch('/api/random')).json();if(r.lyrics){txt.value=r.lyrics;txt.oninput();$('go').click()}};
+$('go').onclick=async()=>{
+  const t=txt.value.trim();if(!t){out.innerHTML='<p class="bad">Please paste some lyrics first.</p>';return}
+  out.innerHTML='<p class="spin">Thinking…</p>';
+  try{const res=await fetch('/api/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t})});
+    const r=await res.json();renderResult(r,out);
+    if($('sim')&&r.label){fetch('/api/similar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t,k:5})}).then(x=>x.json()).then(j=>renderSimilar(j.songs,$('sim')))}
+    if(r.label){const h=hist();h.unshift({t:t.replace(/\s+/g,' ').slice(0,40),l:r.label});try{localStorage.setItem('hist',JSON.stringify(h.slice(0,10)))}catch(e){}drawHist()}
+  }catch(e){out.innerHTML='<p class="bad">Could not reach the server.</p>'}
+};
+drawHist();
+</script>{% endblock %}

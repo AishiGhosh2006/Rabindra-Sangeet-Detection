@@ -1,0 +1,12 @@
+HOW TO RUN (Windows)
+
+1. Put your Rabindra Sangeet dataset  Rabindra_Sangeet_Dataset_MODIFIED_over40.xlsx  inside the "data" folder (next to metrics.json).
+2. OPTIONAL - Tagore / non-Tagore detector:
+   put your file (.csv or .xlsx with columns: title, lyrics, type) in  data\detector\
+   (type = tagore or non_tagore). You can also skip this and upload it later on the website's "Detector" page.
+3. Double-click  run.bat   (first time takes 2-3 minutes).
+4. Open  http://127.0.0.1:5000  in Chrome and press Ctrl+F5 once.
+
+To stop: click the black window and press Ctrl+C.   Next time: double-click run.bat again.
+Folder layout:  app.py run.bat train_model.py train_detector.py detector.py textutil.py requirements.txt
+                data\ (metrics.json, your .xlsx, detector\)   model\   static\   templates\

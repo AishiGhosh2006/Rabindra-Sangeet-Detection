@@ -1,0 +1,44 @@
+{% extends "base.html" %}{% block title %}Song library{% endblock %}{% block body %}
+<div class="hero"><h1>Song library</h1><p>Browse the dataset, see each song's original parjaay next to the model's guess, and open any song to run the classifier on it.</p></div>
+{% if not has_lib %}
+<div class="card"><b>Library is off.</b> Copy your dataset (<code>Rabindra_Sangeet_Dataset_MODIFIED_over40.xlsx</code>) into the <code>data/</code> folder and restart the app.</div>
+{% else %}
+<div class="card">
+ <div class="row" style="margin-top:0">
+  <input type="search" id="q" placeholder="Search title or ID…" style="flex:1;min-width:180px">
+  <select id="cat"><option value="">All categories</option>{% for c in classes %}<option value="{{c}}">{{c}} · {{english[c]}}</option>{% endfor %}</select>
+  <select id="only"><option value="">All songs</option><option value="test">Held-out test songs only</option><option value="wrong">Test songs the model got wrong</option></select>
+ </div>
+ <p class="muted" id="tot"></p>
+ <div class="list" id="list"></div>
+ <div class="row"><button id="prev">← Prev</button><button id="next">Next →</button><span class="muted" id="pg"></span></div>
+</div>
+<div class="card" id="detail" style="display:none"></div>
+{% endif %}
+{% endblock %}{% block scripts %}{% if has_lib %}
+<script src="{{ url_for('static', filename='result.js') }}"></script>
+<script>
+const $=id=>document.getElementById(id);let page=1,total=0,per=30,timer;
+async function load(){
+  const p=new URLSearchParams({q:$('q').value,cat:$('cat').value,only:$('only').value,page});
+  const r=await (await fetch('/api/songs?'+p)).json();total=r.total;per=r.per||30;
+  $('tot').textContent=total+' songs';$('pg').textContent='Page '+page+' of '+Math.max(1,Math.ceil(total/per));
+  $('list').innerHTML=r.songs.map(s=>{
+    const t=s.split==='test',ok=s.label===s.pred;
+    return '<div class="item" data-id="'+esc(s.id)+'"><span class="muted">'+esc(s.id)+'</span><span class="tt bn">'+esc(s.title)+'</span><span class="tag bn">'+esc(s.label)+'</span>'+
+      (t?'<span class="tag test">test</span><span class="'+(ok?'good':'bad')+'">'+(ok?'✓':'✗ '+esc(s.pred))+'</span>':'<span class="tag" title="Model saw this song while training">train</span>')+'</div>'}).join('')||'<p class="muted">No songs match.</p>';
+}
+async function openSong(id){
+  const d=$('detail');d.style.display='block';d.innerHTML='<p class="spin">Loading…</p>';d.scrollIntoView({behavior:'smooth'});
+  const r=await (await fetch('/api/song/'+encodeURIComponent(id))).json();
+  if(r.error){d.innerHTML='<p class="bad">'+esc(r.error)+'</p>';return}
+  let h='<h2 class="bn" style="margin-top:0">'+esc(r.title)+'</h2><p class="muted">Original parjaay: <b class="bn">'+esc(r.label)+'</b> · '+(r.split==='test'?'held-out test song (fair test)':'training song (the model has seen it, so a correct guess proves little)')+'</p>';
+  h+='<div class="grid"><pre class="ly bn">'+esc(r.lyrics)+'</pre><div id="rs"></div></div><h3>Similar songs</h3><div id="sm" class="list"></div>';d.innerHTML=h;
+  renderResult(r.result,$('rs'));renderSimilar(r.similar,$('sm'));
+}
+$('list').onclick=e=>{const it=e.target.closest('.item');if(it)openSong(it.dataset.id)};
+['q','cat','only'].forEach(i=>$(i).addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(()=>{page=1;load()},250)}));
+$('prev').onclick=()=>{if(page>1){page--;load()}};$('next').onclick=()=>{if(page*per<total){page++;load()}};
+load();
+const qid=new URLSearchParams(location.search).get('id');if(qid)openSong(qid);
+</script>{% endif %}{% endblock %}

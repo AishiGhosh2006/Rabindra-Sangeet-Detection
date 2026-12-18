@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% block title %}Model report{% endblock %}{% block body %}
+{% set t=m.test %}{% set cv=m.repeated_cv %}
+<div class="hero"><h1>Model report</h1><p>{{ m.model_name }} · {{ m.dataset.songs }} songs ({{ m.dataset.train }} train / {{ m.dataset.test }} test). These are the real numbers from the notebook.</p></div>
+<div class="card"><div class="grid" style="grid-template-columns:repeat(4,1fr)">
+ <div><p class="muted">Test accuracy</p><p class="big">{{ '%.1f'|format(t.accuracy*100) }}%</p></div>
+ <div><p class="muted">Repeated 5-fold CV</p><p class="big">{{ '%.1f'|format(cv.accuracy*100) }}%</p></div>
+ <div><p class="muted">Macro-F1 (test)</p><p class="big">{{ '%.2f'|format(t.macro_f1) }}</p></div>
+ <div><p class="muted">Always guess Puja</p><p class="big">{{ '%.0f'|format(t.majority_baseline*100) }}%</p></div></div>
+<p>The model beats the "always guess the biggest class" baseline by about 15–20 points, so it has learned something real, but it is wrong roughly 4 times in 10. The cross-validated figure ({{ '%.1f'|format(cv.accuracy*100) }}% ± {{ cv.accuracy_std }}) is the steadier estimate because the test set has only {{ t.total }} songs.</p></div>
+
+<div class="card"><h3>Per category</h3><table><tr><th class="left">Category</th><th>Precision</th><th>Recall</th><th>F1</th><th>Songs in test</th></tr>
+{% for c,v in m.per_class.items() %}<tr><td class="left bn">{{c}} · {{ english[c] }}</td><td>{{v.precision}}</td><td>{{v.recall}}</td><td>{{v.f1}}</td><td>{{v.support}}</td></tr>{% endfor %}</table>
+<p class="muted">Puja and Prakriti work reasonably. Prem is found only 24% of the time and Bichitra 9%: users should not trust a Prem or Bichitra verdict, or its absence.</p></div>
+
+<div class="card"><h3>Confusion matrix</h3><p class="muted">Rows = original parjaay, columns = predicted. Darker = more songs.</p>
+<table><tr><th class="left">Original ↓ / Predicted →</th>{% for c in m.classes %}<th class="bn">{{c}}</th>{% endfor %}</tr>
+{% for row in m.confusion %}{% set ri=loop.index0 %}{% set tot=row|sum %}<tr><td class="left bn"><b>{{ m.classes[ri] }}</b></td>
+{% for v in row %}<td style="background:rgba(31,78,95,{{ (v/tot*0.75)|round(2) }});{{ 'color:#fff' if v/tot>0.4 }}">{{v}}</td>{% endfor %}</tr>{% endfor %}</table>
+<p class="muted">The big leak: 14 of 25 Prem songs were labelled Puja.</p></div>
+
+<div class="card"><h3>Models compared (5-fold CV on training data)</h3><table><tr><th class="left">Model</th><th>Accuracy</th><th>Macro-F1</th></tr>
+{% for r in m.cv_comparison %}<tr><td class="left">{{r.name}}{{ ' ★' if r.name==m.model_name }}</td><td>{{r.acc}}</td><td>{{r.macro_f1}}</td></tr>{% endfor %}</table></div>
+
+{% if det %}<div class="card"><h3>Tagore / non-Tagore detector</h3>
+<p>Trained on {{ det.n_tagore }} Tagore and {{ det.n_non }} non-Tagore songs. Hold-out accuracy <b>{{ '%.1f'|format(det.holdout.accuracy*100) }}%</b> ({{ det.holdout.n_test }} songs), 5-fold CV <b>{{ '%.1f'|format(det.cv_accuracy*100) }}%</b>, always-guess-the-bigger-group baseline {{ '%.0f'|format(det.baseline*100) }}%.</p>
+<p class="muted">Details and retraining on the <a href="/detector">Detector page</a>.</p></div>{% endif %}
+<div class="card"><h3>BanglaBERT</h3>
+{% if m.banglabert %}<p>Accuracy {{ m.banglabert.accuracy }}, macro-F1 {{ m.banglabert.macro_f1 }}.</p>
+{% else %}<p class="muted">The notebook fine-tunes BanglaBERT, but its test results were not saved in the notebook outputs, so none are shown here. Add them under <code>"banglabert"</code> in <code>data/metrics.json</code> (<code>{"accuracy": 0.0, "macro_f1": 0.0}</code>) and this card will update.</p>{% endif %}</div>
+{% endblock %}

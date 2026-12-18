@@ -1,0 +1,1 @@
+Put your Tagore / non-Tagore songs file (.csv or .xlsx) in this folder, or upload it on the website (Detector page).

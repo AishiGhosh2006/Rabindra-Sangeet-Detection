@@ -1,0 +1,64 @@
+{% extends "base.html" %}{% block title %}Explore{% endblock %}{% block body %}
+<div class="hero"><h1>Explore the songs</h1><p>Search inside lyrics, see which category a word belongs to, and view charts of the whole dataset.</p></div>
+{% if not has_lib %}
+<div class="card"><b>Needs the dataset.</b> Copy <code>Rabindra_Sangeet_Dataset_MODIFIED_over40.xlsx</code> into the <code>data/</code> folder and restart the app.</div>
+{% else %}
+<div class="tabs"><button data-t="search" class="on">Lyrics search</button><button data-t="word">Word explorer</button><button data-t="dash">Dashboard</button></div>
+
+<section id="t-search" class="card">
+ <div class="row" style="margin-top:0"><input type="search" id="sq" class="bn" placeholder="Search a word or phrase, e.g. মেঘ" style="flex:1;min-width:200px"><button class="primary" id="sgo">Search</button></div>
+ <p class="muted" id="sinfo">Finds songs whose lyrics contain your text (punctuation is ignored).</p><div class="list" id="sres"></div>
+</section>
+
+<section id="t-word" class="card" style="display:none">
+ <div class="row" style="margin-top:0"><input type="search" id="wq" class="bn" placeholder="One word, e.g. প্রভু, বাদল, বিরহ" style="flex:1;min-width:200px"><button class="primary" id="wgo">Explore</button></div>
+ <p class="muted">Also matches inflected forms, so মেঘ finds মেঘের and মেঘে. Shows the share of each category's songs that use the word.</p><div id="wres"></div>
+</section>
+
+<section id="t-dash" style="display:none"><div id="dres"><p class="spin">Loading…</p></div></section>
+{% endif %}
+{% endblock %}{% block scripts %}{% if has_lib %}
+<script src="{{ url_for('static', filename='result.js') }}"></script>
+<script>
+const $=id=>document.getElementById(id);
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  ['search','word','dash'].forEach(k=>$('t-'+k).style.display=k===b.dataset.t?'block':'none');
+  if(b.dataset.t==='dash')dash()});
+// --- lyrics search
+async function search(){
+  const q=$('sq').value.trim();if(!q)return;$('sres').innerHTML='<p class="spin">Searching…</p>';
+  const r=await (await fetch('/api/search?q='+encodeURIComponent(q))).json();
+  if(r.error){$('sres').innerHTML='<p class="bad">'+esc(r.error)+'</p>';return}
+  $('sinfo').textContent=r.total+' songs contain “'+r.query+'”'+(r.total>50?' (showing the top 50)':'');
+  $('sres').innerHTML=r.results.map(x=>'<a class="item" href="/library?id='+encodeURIComponent(x.id)+'"><span class="tt bn">'+esc(x.title)+'<br><span class="muted">…'+esc(x.before)+'<mark>'+esc(x.match)+'</mark>'+esc(x.after)+'…</span></span><span class="tag bn">'+esc(x.label)+'</span><span class="muted">×'+x.count+'</span></a>').join('')||'<p class="muted">No songs contain that text.</p>';
+}
+$('sgo').onclick=search;$('sq').onkeydown=e=>{if(e.key==='Enter')search()};
+// --- word explorer
+async function word(){
+  const w=$('wq').value.trim();if(!w)return;$('wres').innerHTML='<p class="spin">Looking…</p>';
+  const r=await (await fetch('/api/word?w='+encodeURIComponent(w))).json();
+  if(r.error){$('wres').innerHTML='<p class="bad">'+esc(r.error)+'</p>';return}
+  if(!r.total){$('wres').innerHTML='<p class="muted">No song uses “'+esc(r.word)+'”.</p>';return}
+  const mx=Math.max(...r.per.map(p=>p.percent),1);
+  let h='<p><b class="bn">“'+esc(r.word)+'”</b> appears in <b>'+r.total+'</b> songs.'+(r.lean?' It is most typical of <b class="bn">'+esc(r.lean)+'</b>.':' Too rare to say which category it leans to.')+'</p>';
+  r.per.forEach(p=>h+='<div class="bar"><span class="n bn">'+esc(p.label)+'</span><span class="t"><i style="width:'+(p.percent/mx*100)+'%"></i></span><span class="p" style="width:140px">'+p.percent+'% ('+p.songs+'/'+p.of+')</span></div>');
+  h+='<h3>Example songs</h3><div class="list">'+r.examples.map(x=>'<a class="item" href="/library?id='+encodeURIComponent(x.id)+'"><span class="tt bn">'+esc(x.title)+'</span><span class="tag bn">'+esc(x.label)+'</span></a>').join('')+'</div>';
+  $('wres').innerHTML=h;
+}
+$('wgo').onclick=word;$('wq').onkeydown=e=>{if(e.key==='Enter')word()};
+// --- dashboard
+let loaded=false;
+async function dash(){
+  if(loaded)return;loaded=true;
+  const r=await (await fetch('/api/stats')).json();
+  if(r.error){$('dres').innerHTML='<div class="card bad">'+esc(r.error)+'</div>';return}
+  let h='<div class="card"><div class="tiles"><div><b>'+r.songs+'</b>songs</div><div><b>'+r.vocab.toLocaleString()+'</b>distinct words</div><div><b>'+r.avg_words+'</b>avg words per song</div><div><b>'+r.categories.length+'</b>categories</div></div></div>';
+  const mx=Math.max(...r.categories.map(c=>c.songs));
+  h+='<div class="card"><h3 style="margin-top:0">Songs per category</h3>'+r.categories.map(c=>'<div class="bar"><span class="n bn">'+esc(c.label)+'</span><span class="t"><i style="width:'+(c.songs/mx*100)+'%"></i></span><span class="p" style="width:170px">'+c.songs+' · avg '+c.avg_words+' words</span></div>').join('')+'</div>';
+  const hm=Math.max(...r.histogram.map(x=>x.songs));
+  h+='<div class="card"><h3 style="margin-top:0">Song length (words)</h3>'+r.histogram.map(x=>'<div class="bar"><span class="n">'+esc(x.bin)+'</span><span class="t"><i style="width:'+(x.songs/hm*100)+'%"></i></span><span class="p">'+x.songs+'</span></div>').join('')+'</div>';
+  h+='<div class="card"><h3 style="margin-top:0">Most distinctive words per category</h3><p class="muted">Words used far more often in this category than in the others (used in at least 8 songs). Number = songs containing the word.</p>'+r.categories.map(c=>'<p><b class="bn">'+esc(c.label)+'</b> <span class="muted">'+esc(c.english)+'</span><br>'+c.distinct.map(d=>'<span class="chip bn">'+esc(d.word)+' <span class="muted">'+d.songs+'</span></span>').join('')+'</p>').join('')+'</div>';
+  $('dres').innerHTML=h;
+}
+</script>{% endif %}{% endblock %}

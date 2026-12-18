@@ -1,0 +1,11 @@
+flask>=3.0
+pandas
+openpyxl
+numpy
+scipy
+joblib
+# IMPORTANT: pin scikit-learn to the SAME version you trained with in Colab.
+# In Colab run:  import sklearn; print(sklearn.__version__)
+# then put it here, e.g.:  scikit-learn==1.6.1
+scikit-learn
+gunicorn

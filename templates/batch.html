@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block title %}Batch{% endblock %}{% block body %}
+<div class="hero"><h1>Batch classify</h1><p>Upload a CSV with a column named <code>lyrics</code> (an optional <code>title</code> column is kept). You get the same file back with predictions added. Up to 500 rows.</p></div>
+<div class="card">
+{% if error %}<div class="warn">{{ error }}</div>{% endif %}
+<form method="post" action="/batch" enctype="multipart/form-data" class="row">
+<input type="file" name="file" accept=".csv" required><button class="primary" type="submit">Classify and download CSV</button></form>
+<p class="muted">Saved as UTF-8 with BOM so Bengali opens correctly in Excel.</p></div>
+{% endblock %}

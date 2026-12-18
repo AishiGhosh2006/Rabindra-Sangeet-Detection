@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% block title %}Compare{% endblock %}{% block body %}
+<div class="hero"><h1>Compare two songs</h1><p>Paste two lyrics (or pick songs from the library) to see how similar they are and which parjaay the model gives each.</p></div>
+<div class="grid" style="grid-template-columns:1fr 1fr">
+{% for k,n in (('a','Song A'),('b','Song B')) %}
+ <div class="card"><h3 style="margin-top:0">{{n}}</h3>
+ {% if has_lib %}<div class="picker"><input type="search" id="p{{k}}" placeholder="Pick from library: type a title…" style="width:100%"><div class="drop" id="d{{k}}"></div></div>{% endif %}
+ <textarea id="{{k}}" class="bn" style="min-height:170px;margin-top:8px" placeholder="গানের কথা…"></textarea></div>
+{% endfor %}</div>
+<div class="row"><button class="primary" id="go">Compare</button></div>
+<div id="out"></div>
+{% endblock %}{% block scripts %}
+<script src="{{ url_for('static', filename='result.js') }}"></script>
+<script>
+const $=id=>document.getElementById(id);
+{% if has_lib %}['a','b'].forEach(k=>songPicker($('p'+k),$('d'+k),r=>{$(k).value=r.lyrics}));{% endif %}
+$('go').onclick=async()=>{
+  const out=$('out');out.innerHTML='<p class="spin">Comparing…</p>';
+  const r=await (await fetch('/api/compare',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({a:$('a').value,b:$('b').value})})).json();
+  if(r.error){out.innerHTML='<div class="card bad">'+esc(r.error)+'</div>';return}
+  const pct=Math.round(r.similarity*100);
+  let h='<div class="card"><h3 style="margin-top:0">Text similarity: '+pct+'% · '+esc(r.verdict)+'</h3><div class="meter"><i style="width:'+pct+'%"></i></div><p class="muted">Based on shared character patterns (the same features the model uses). Different songs normally score low, so even 20–30% is notable.</p>';
+  h+=(r.a.label===r.b.label?'<p>Both songs are predicted as <b class="bn">'+esc(r.a.label)+'</b>.</p>':'<p>The model puts them in <b>different</b> categories.</p>');
+  h+=r.shared.length?'<h3>Shared words</h3>'+r.shared.map(w=>'<span class="chip bn">'+esc(w)+'</span>').join(''):'<p class="muted">No shared words of 3+ letters.</p>';
+  h+='</div><div class="grid" style="grid-template-columns:1fr 1fr"><div class="card" id="ra"></div><div class="card" id="rb"></div></div>';
+  out.innerHTML=h;renderResult(r.a,$('ra'));renderResult(r.b,$('rb'));
+};
+</script>{% endblock %}

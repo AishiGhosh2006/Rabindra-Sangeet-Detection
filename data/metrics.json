@@ -1,0 +1,23 @@
+{
+  "classes": ["পূজা", "প্রকৃতি", "প্রেম", "বিচিত্র"],
+  "english": {"পূজা": "Puja", "প্রকৃতি": "Prakriti", "প্রেম": "Prem", "বিচিত্র": "Bichitra"},
+  "model_name": "char-tfidf + LinearSVC",
+  "dataset": {"songs": 610, "train": 488, "test": 122,
+              "counts": {"পূজা": 242, "প্রকৃতি": 184, "প্রেম": 127, "বিচিত্র": 57}},
+  "cv_comparison": [
+    {"name": "char-tfidf + LogReg", "macro_f1": 0.495, "acc": 0.613},
+    {"name": "char-tfidf + LinearSVC", "macro_f1": 0.502, "acc": 0.625},
+    {"name": "word-tfidf + LogReg", "macro_f1": 0.447, "acc": 0.580}
+  ],
+  "test": {"accuracy": 0.557, "macro_f1": 0.432, "majority_baseline": 0.402,
+           "correct": 68, "total": 122},
+  "repeated_cv": {"accuracy": 0.614, "accuracy_std": 0.007, "macro_f1": 0.495, "majority_baseline": 0.397},
+  "per_class": {
+    "পূজা":    {"precision": 0.571, "recall": 0.735, "f1": 0.643, "support": 49},
+    "প্রকৃতি": {"precision": 0.676, "recall": 0.676, "f1": 0.676, "support": 37},
+    "প্রেম":   {"precision": 0.353, "recall": 0.240, "f1": 0.286, "support": 25},
+    "বিচিত্র": {"precision": 0.200, "recall": 0.091, "f1": 0.125, "support": 11}
+  },
+  "confusion": [[36, 6, 6, 1], [8, 25, 2, 2], [14, 4, 6, 1], [5, 2, 3, 1]],
+  "banglabert": null
+}

@@ -1,0 +1,50 @@
+{% extends "base.html" %}{% block title %}Detector{% endblock %}{% block body %}
+<div class="hero"><h1>Tagore or not? (detector)</h1>
+<p>Upload a file of Tagore and non-Tagore songs. The site learns to tell them apart, then every song you classify is checked first: if it doesn't look like Rabindra Sangeet, you are told before any category is shown.</p></div>
+
+<div class="card">
+ <h3 style="margin-top:0">Status: {% if active %}<span class="good">ON</span>{% else %}<span class="bad">OFF</span> (not trained yet){% endif %}</h3>
+ {% if meta %}
+ <p>Trained {{ meta.trained_at }} from <code>{{ meta.source_file }}</code> on <b>{{ meta.n_tagore }}</b> Tagore and <b>{{ meta.n_non }}</b> non-Tagore songs.</p>
+ <div class="tiles">
+  <div><b>{{ '%.1f'|format(meta.holdout.accuracy*100) }}%</b>hold-out accuracy ({{ meta.holdout.n_test }} songs)</div>
+  <div><b>{{ '%.1f'|format(meta.cv_accuracy*100) }}%</b>5-fold CV accuracy</div>
+  <div><b>{{ '%.0f'|format(meta.baseline*100) }}%</b>baseline (always the bigger group)</div>
+ </div>
+ <table style="margin-top:12px"><tr><th class="left">On held-out songs</th><th>Precision</th><th>Recall</th><th>Songs</th></tr>
+  <tr><td class="left">Tagore</td><td>{{ meta.holdout.tagore.precision }}</td><td>{{ meta.holdout.tagore.recall }}</td><td>{{ meta.holdout.tagore.support }}</td></tr>
+  <tr><td class="left">Not Tagore</td><td>{{ meta.holdout.non.precision }}</td><td>{{ meta.holdout.non.recall }}</td><td>{{ meta.holdout.non.support }}</td></tr></table>
+ {% for w in meta.warnings %}<div class="warn">{{ w }}</div>{% endfor %}
+ <div class="row"><button id="rm">Turn detector off and delete it</button></div>
+ {% endif %}
+</div>
+
+<div class="card">
+ <h3 style="margin-top:0">{{ 'Retrain with a new file' if active else 'Train the detector' }}</h3>
+ <ol>
+  <li>Download the template: <a href="/detector/template.xlsx">Excel</a> or <a href="/detector/template.csv">CSV</a>.</li>
+  <li>One song per row. Columns: <code>title</code> (optional), <code>lyrics</code>, <code>type</code>.</li>
+  <li><code>type</code> is <code>tagore</code> or <code>non_tagore</code>.</li>
+  <li>Upload it below.</li>
+ </ol>
+ <p class="muted">You only <i>need</i> to list non-Tagore songs: {% if has_main %}your main dataset is already counted as Tagore.{% else %}but the main dataset (.xlsx in the data folder) is missing, so include Tagore rows too.{% endif %} At least 30 non-Tagore songs are required; 150 or more, from different composers and styles, works much better.</p>
+ <div class="row"><input type="file" id="f" accept=".csv,.xlsx,.xls"><button class="primary" id="go">Upload and train</button></div>
+ <p id="msg" class="muted"></p>
+</div>
+
+<div class="card"><h3 style="margin-top:0">Be aware</h3>
+ <p>The detector learns whatever differs between your two groups. If all non-Tagore songs are modern film songs written in a different spelling style, it learns <i>that style</i>, which is a fair but narrow test. Songs by Nazrul, Dwijendralal or folk writers that are missing from your file may be misjudged. Check the accuracy shown above, and test it with a few songs you know.</p></div>
+{% endblock %}{% block scripts %}
+<script>
+const $=id=>document.getElementById(id);
+$('go').onclick=async()=>{
+  const f=$('f').files[0];if(!f){$('msg').textContent='Please choose a file first.';return}
+  $('msg').textContent='Training… this takes 10–60 seconds. Please wait.';$('go').disabled=true;
+  const fd=new FormData();fd.append('file',f);
+  try{const r=await fetch('/api/detector/train',{method:'POST',body:fd});const j=await r.json();
+    if(j.error){$('msg').innerHTML='<span class="bad"></span>';$('msg').firstChild.textContent=j.error;$('go').disabled=false;return}
+    location.reload();
+  }catch(e){$('msg').textContent='Could not reach the server.';$('go').disabled=false}
+};
+if($('rm'))$('rm').onclick=async()=>{if(confirm('Delete the detector?')){await fetch('/api/detector/remove',{method:'POST'});location.reload()}};
+</script>{% endblock %}

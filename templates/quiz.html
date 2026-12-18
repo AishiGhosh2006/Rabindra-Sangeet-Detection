@@ -1,0 +1,38 @@
+{% extends "base.html" %}{% block title %}Quiz{% endblock %}{% block body %}
+<div class="hero"><h1>Can you beat the model?</h1><p>Read the lyrics, guess the parjaay, then see the real answer and what the model guessed. Songs come from the held-out test set, which the model never trained on.</p></div>
+{% if not has_lib %}
+<div class="card"><b>Needs the dataset.</b> Copy the <code>.xlsx</code> into <code>data/</code> and restart the app.</div>
+{% else %}
+<div class="card"><div class="score"><span>You: <b id="su">0</b> / <b id="sr">0</b></span><span>Model: <b id="sm">0</b> / <b id="sr2">0</b></span><button id="reset" style="margin-left:auto">Reset score</button></div></div>
+<div class="card" id="q"><p class="spin">Loading…</p></div>
+{% endif %}
+{% endblock %}{% block scripts %}{% if has_lib %}
+<script src="{{ url_for('static', filename='result.js') }}"></script>
+<script>
+const $=id=>document.getElementById(id);
+let you=0,model=0,rounds=0,seen=[],cur=null,answered=false;
+function score(){$('su').textContent=you;$('sm').textContent=model;$('sr').textContent=rounds;$('sr2').textContent=rounds}
+async function next(){
+  $('q').innerHTML='<p class="spin">Loading…</p>';answered=false;
+  const r=await (await fetch('/api/quiz?exclude='+encodeURIComponent(seen.join(',')))).json();
+  if(r.error){$('q').innerHTML='<p class="bad">'+esc(r.error)+'</p>';return}
+  cur=r;seen.push(r.id);if(r.remaining<=1)seen=[];
+  const short=r.lines.slice(0,6),more=r.lines.length>6;
+  let h='<p class="muted">Which parjaay is this song?</p><pre class="ly bn" id="ly">'+esc(short.join('\n'))+'</pre>';
+  if(more)h+='<button id="more">Show the full song ('+r.lines.length+' lines)</button>';
+  h+='<div class="opts">'+r.options.map(o=>'<button data-l="'+esc(o.label)+'"><span class="bn">'+esc(o.label)+'</span><br><span class="muted">'+esc(o.english)+'</span></button>').join('')+'</div><div id="rev"></div>';
+  $('q').innerHTML=h;
+  if(more)$('more').onclick=()=>{$('ly').textContent=r.lines.join('\n');$('more').remove()};
+  document.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>answer(b.dataset.l));
+}
+async function answer(g){
+  if(answered)return;answered=true;
+  const r=await (await fetch('/api/quiz/answer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:cur.id,guess:g})})).json();
+  rounds++;if(r.you_correct)you++;if(r.model_correct)model++;score();
+  document.querySelectorAll('.opts button').forEach(b=>{if(b.dataset.l===r.truth)b.classList.add('right');else if(b.dataset.l===g)b.classList.add('wrong')});
+  $('rev').innerHTML='<h3 class="bn">'+esc(r.title)+'</h3><p>Real parjaay: <b class="bn">'+esc(r.truth)+'</b> ('+esc(r.truth_english)+')</p><p>You: '+(r.you_correct?'<b class="good">✓ correct</b>':'<b class="bad">✗ wrong</b>')+' · Model guessed <b class="bn">'+esc(r.model)+'</b>: '+(r.model_correct?'<b class="good">✓ correct</b>':'<b class="bad">✗ wrong</b>')+'</p><p class="muted">Many songs fit more than one category, so a “wrong” answer can still be a fair reading.</p><button class="primary" id="nx">Next song</button>';
+  $('nx').onclick=next;
+}
+$('reset').onclick=()=>{you=model=rounds=0;seen=[];score();next()};
+next();
+</script>{% endif %}{% endblock %}

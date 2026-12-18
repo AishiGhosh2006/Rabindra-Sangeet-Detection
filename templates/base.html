@@ -1,0 +1,24 @@
+<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}রবীন্দ্রসংগীত পর্যায়{% endblock %} · Rabindra Sangeet Parjaay Classifier</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&family=Noto+Serif+Bengali:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script></head><body>
+<header><nav>
+<a class="brand bn" href="/">🪕 রবীন্দ্রসংগীত · Parjaay</a>
+{% set p = request.path %}
+<a class="l {{ 'on' if p=='/' }}" href="/">Classify</a>
+<a class="l {{ 'on' if p=='/library' }}" href="/library">Library</a>
+<a class="l {{ 'on' if p=='/explore' }}" href="/explore">Explore</a>
+<a class="l {{ 'on' if p=='/compare' }}" href="/compare">Compare</a>
+<a class="l {{ 'on' if p=='/quiz' }}" href="/quiz">Quiz</a>
+<a class="l {{ 'on' if p=='/batch' }}" href="/batch">Batch</a>
+<a class="l {{ 'on' if p=='/detector' }}" href="/detector">Detector</a>
+<a class="l {{ 'on' if p=='/report' }}" href="/report">Model report</a>
+<a class="l {{ 'on' if p=='/about' }}" href="/about">About</a>
+<button id="theme" title="Toggle dark mode" aria-label="Toggle dark mode">◐</button>
+</nav></header>
+<main>{% block body %}{% endblock %}</main>
+<footer>An ML experiment, not an authority. Categories (parjaay) follow the Geetabitan arrangement used in the dataset.</footer>
+<script>document.getElementById('theme').onclick=function(){var d=document.documentElement,c=d.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'),n=c==='dark'?'light':'dark';d.dataset.theme=n;try{localStorage.setItem('theme',n)}catch(e){}}</script>
+{% block scripts %}{% endblock %}</body></html>

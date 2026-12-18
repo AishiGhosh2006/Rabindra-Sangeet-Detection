@@ -1,0 +1,41 @@
+{
+  "trained_at": "2026-12-18 19:42",
+  "source_file": "uploaded_detector_data.csv",
+  "n_tagore": 610,
+  "n_non": 30,
+  "skipped": 0,
+  "conflicts": 0,
+  "baseline": 0.953,
+  "holdout": {
+    "n_test": 128,
+    "accuracy": 0.977,
+    "tagore": {
+      "precision": 0.976,
+      "recall": 1.0,
+      "f1": 0.988,
+      "support": 122
+    },
+    "non": {
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.667,
+      "support": 6
+    },
+    "confusion": [
+      [
+        122,
+        0
+      ],
+      [
+        3,
+        3
+      ]
+    ]
+  },
+  "cv_accuracy": 0.97,
+  "warnings": [
+    "Only 30 non-Tagore songs: results will be unreliable. 150 or more is recommended.",
+    "The two groups are very unbalanced in size.",
+    "Typical song length differs a lot (Tagore 57 words vs non-Tagore 14). The detector may learn length instead of style."
+  ]
+}
